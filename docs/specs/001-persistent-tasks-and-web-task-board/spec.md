@@ -37,7 +37,7 @@ As a person tracking work, I want to create a task with a title and an optional 
 ## Non-goals
 
 - Reading, editing, completing or deleting a single task, in the API or the web UI.
-- Users, sign-in and ownership of tasks.
+- Users, sign-in and ownership of tasks: anyone who can reach the web UI or the API may see and create all tasks without signing in; sign-in follows in a later spec.
 - Filtering, search, sorting options and pagination of the task list.
 - Database backups and restore; a later spec may set them up.
 - Moving the tasks held in the API's memory at the moment of the switch into the database; they are lost as on any restart today.
@@ -56,7 +56,7 @@ As a person tracking work, I want to create a task with a title and an optional 
 
 ## Open questions
 
-- With tasks now kept permanently and a web UI to create them, may anyone who can reach the web UI or the API see and create all tasks without signing in? (suggested: yes, as already decided for the in-memory API; sign-in follows in a later spec; affects AC-001.3, AC-001.5)
+- ~~With tasks now kept permanently and a web UI to create them, may anyone who can reach the web UI or the API see and create all tasks without signing in? (suggested: yes, as already decided for the in-memory API; sign-in follows in a later spec; affects AC-001.3, AC-001.5)~~ Answered 2026-12-01: yes, anyone who can reach the web UI or the API may see and create all tasks without signing in; folded into Non-goals.
 
 <!-- Priority levels (spec 196) for the product-manager's PRIORITY line: P0 an outage, data loss, a security problem, or something that blocks all other work; P1 a normal bug or feature; the fallback when nothing signals urgency; P2 cosmetic, a convenience, or something with an easy workaround. A reason is "P<n>: <phrase>", one of: P0: outage, data loss, security problem, blocks all other work; P1: normal bug or feature; P2: cosmetic, convenience, easy workaround. -->
 
@@ -64,3 +64,4 @@ As a person tracking work, I want to create a task with a title and an optional 
 
 - 2026-12-01 created
 - 2026-12-01 priority P1 proposed: P1: normal bug or feature
+- 2026-12-01 amended: access question answered (no sign-in, anyone who can reach the web UI or the API may see and create all tasks), folded into Non-goals
