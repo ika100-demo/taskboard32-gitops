@@ -3,56 +3,101 @@ plan_id: 001-persistent-tasks-and-web-task-board
 spec: 001-persistent-tasks-and-web-task-board
 feature: Tasks survive restarts in a Postgres database, and the web task board lists and creates them
 gitops_app: ika100-demo/taskboard32-gitops
-status: draft
+status: completed
 repos:
-  - id: taskboard32-gitops
-    shape: gitops-app
-    summary: Postgres database for the Task API and the Task API URL for the web UI
-    acs: [AC-001.1, AC-001.3]
-    order: before-merge
-    gitops:
-      - {resource: postgres, type: database}
-      - {uses: postgres, component: taskboard32-api}
-      - {env: {TASK_API_URL: 'http://taskboard32-api'}, component: taskboard32-web}
-    depends_on: []
-    done: false
-  - id: taskboard32-api
-    shape: service-python
-    summary: Keep tasks in Postgres
-    acs: [AC-001.1, AC-001.2, AC-001.4, AC-001.5, AC-001.6]
-    criteria:
-      - 'Given tasks were created with POST /tasks, when the service is restarted against the same database (same DATABASE_URL), then GET /tasks answers 200 with every one of them, each with the same id, title, due_date and created_at as returned on creation, ordered oldest first (system AC-001.1) (replaces AC-001.8)'
-      - 'Given the database holds no task, when a client sends GET /tasks, then the response is 200 with the empty JSON array [] (system AC-001.4) (replaces AC-001.4)'
-      - 'Given the database is reachable, when a client sends POST /tasks with {"title": "Write report", "due_date": "2026-12-24"}, then the response is 201 with the created task and the next GET /tasks, also from another instance of the service on the same database, contains it with the same fields (system AC-001.5)'
-      - 'Given the database cannot be reached, when a client sends POST /tasks with a valid body or GET /tasks, then the response is 503 with the JSON body {"detail": "Task storage is unavailable"} within 5 seconds, and once the database is reachable again GET /tasks contains no task from that POST (system AC-001.2)'
-      - 'Given the database cannot be reached, also when the service starts, when /ready and /health are called, then /ready answers 503 and /health answers 200, the process keeps running, and /ready answers 200 again without a restart as soon as the database is reachable (system AC-001.2)'
-      - 'Given a POST /tasks whose title is missing, empty, only whitespace or longer than 200 characters after trimming, when it is sent, then the response is 422 with a detail item whose loc is ["body", "title"], whose type is missing, string_too_short or string_too_long as the contract rules name, and whose msg is a non-empty text, and no task is stored in the database (system AC-001.6)'
-    arguments: |
-      Connection comes from DATABASE_URL (the gitops entry provides it and PG* from the Secret taskboard32-postgres-app).
-      Create the table idempotently at startup; a startup without a reachable database must not crash the process.
-      Order by a server-side insertion sequence (created_at, then a serial) so "oldest first" is stable across restarts.
-      Tests run against a real Postgres (testcontainers or a devbox service), not a mock.
-    depends_on: []
-    done: false
-  - id: taskboard32-web
-    shape: web-nextjs
-    summary: Task board on the home page
-    acs: [AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7, AC-001.8]
-    criteria:
-      - 'Given GET /tasks on the Task API answers 200 with tasks, when a person opens /, then the page lists every task in the order the API returned them, each with its title and its due_date as YYYY-MM-DD, or the text "No due date" when due_date is null, and the starter page content is gone (system AC-001.3)'
-      - 'Given GET /tasks answers 200 with [], when a person opens /, then the page shows the text "No tasks yet" and the form with a title field, an optional due date field and a submit button (system AC-001.4)'
-      - 'Given the task board is open, when a person enters the title "Write report" and the due date 2026-12-24 and submits, then the web server sends POST /tasks with {"title": "Write report", "due_date": "2026-12-24"} to TASK_API_URL, and on 201 the returned task appears in the list without a page reload and the form is cleared (system AC-001.5)'
-      - 'Given the task board is open, when a person submits a title with an empty due date field, then POST /tasks is sent with "due_date": null and the new task shows "No due date" (system AC-001.5)'
-      - 'Given the task board is open, when a person submits an empty or whitespace-only title or one longer than 200 characters after trimming, then the page shows a message at the title field, keeps the entered title and due date, and sends no POST /tasks (system AC-001.6)'
-      - 'Given POST /tasks answers 422 with detail items, when the response arrives, then the page shows the msg of each item at the field its loc ends with (title or due_date), keeps the entered values and adds no task to the list (system AC-001.6)'
-      - 'Given the Task API is unreachable, does not answer within 5 seconds, or answers GET /tasks with any status other than 200, when a person opens /, then the page shows "Tasks could not be loaded. Please try again later." instead of the list, and /api/health and /api/ready still answer 200 (system AC-001.7)'
-      - 'Given the Task API is unreachable, does not answer within 5 seconds, or answers POST /tasks with any status other than 201 or 422, when a person submits a valid task, then the page shows "The task could not be saved. Please try again." and keeps the entered title and due date in the form (system AC-001.8)'
-    arguments: |
-      TASK_API_URL is cluster-internal and server-only (never NEXT_PUBLIC_*): the page loads tasks on the server per request
-      (dynamic rendering, no build-time fetch), and the form submits through a server action or an app route that calls the API.
-      Document TASK_API_URL in docs/env-vars.md (local default http://localhost:8080).
-    depends_on: []
-    done: false
+- id: taskboard32-gitops
+  shape: gitops-app
+  summary: Postgres database for the Task API and the Task API URL for the web UI
+  acs:
+  - AC-001.1
+  - AC-001.3
+  order: before-merge
+  gitops:
+  - resource: postgres
+    type: database
+  - uses: postgres
+    component: taskboard32-api
+  - env:
+      TASK_API_URL: http://taskboard32-api
+    component: taskboard32-web
+  depends_on: []
+  done: true
+- id: taskboard32-api
+  shape: service-python
+  summary: Keep tasks in Postgres
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.4
+  - AC-001.5
+  - AC-001.6
+  criteria:
+  - Given tasks were created with POST /tasks, when the service is restarted against the same database
+    (same DATABASE_URL), then GET /tasks answers 200 with every one of them, each with the same id, title,
+    due_date and created_at as returned on creation, ordered oldest first (system AC-001.1) (replaces
+    AC-001.8)
+  - Given the database holds no task, when a client sends GET /tasks, then the response is 200 with the
+    empty JSON array [] (system AC-001.4) (replaces AC-001.4)
+  - 'Given the database is reachable, when a client sends POST /tasks with {"title": "Write report", "due_date":
+    "2026-12-24"}, then the response is 201 with the created task and the next GET /tasks, also from another
+    instance of the service on the same database, contains it with the same fields (system AC-001.5)'
+  - 'Given the database cannot be reached, when a client sends POST /tasks with a valid body or GET /tasks,
+    then the response is 503 with the JSON body {"detail": "Task storage is unavailable"} within 5 seconds,
+    and once the database is reachable again GET /tasks contains no task from that POST (system AC-001.2)'
+  - Given the database cannot be reached, also when the service starts, when /ready and /health are called,
+    then /ready answers 503 and /health answers 200, the process keeps running, and /ready answers 200
+    again without a restart as soon as the database is reachable (system AC-001.2)
+  - Given a POST /tasks whose title is missing, empty, only whitespace or longer than 200 characters after
+    trimming, when it is sent, then the response is 422 with a detail item whose loc is ["body", "title"],
+    whose type is missing, string_too_short or string_too_long as the contract rules name, and whose msg
+    is a non-empty text, and no task is stored in the database (system AC-001.6)
+  arguments: |
+    Connection comes from DATABASE_URL (the gitops entry provides it and PG* from the Secret taskboard32-postgres-app).
+    Create the table idempotently at startup; a startup without a reachable database must not crash the process.
+    Order by a server-side insertion sequence (created_at, then a serial) so "oldest first" is stable across restarts.
+    Tests run against a real Postgres (testcontainers or a devbox service), not a mock.
+  depends_on: []
+  done: true
+- id: taskboard32-web
+  shape: web-nextjs
+  summary: Task board on the home page
+  acs:
+  - AC-001.3
+  - AC-001.4
+  - AC-001.5
+  - AC-001.6
+  - AC-001.7
+  - AC-001.8
+  criteria:
+  - Given GET /tasks on the Task API answers 200 with tasks, when a person opens /, then the page lists
+    every task in the order the API returned them, each with its title and its due_date as YYYY-MM-DD,
+    or the text "No due date" when due_date is null, and the starter page content is gone (system AC-001.3)
+  - Given GET /tasks answers 200 with [], when a person opens /, then the page shows the text "No tasks
+    yet" and the form with a title field, an optional due date field and a submit button (system AC-001.4)
+  - 'Given the task board is open, when a person enters the title "Write report" and the due date 2026-12-24
+    and submits, then the web server sends POST /tasks with {"title": "Write report", "due_date": "2026-12-24"}
+    to TASK_API_URL, and on 201 the returned task appears in the list without a page reload and the form
+    is cleared (system AC-001.5)'
+  - 'Given the task board is open, when a person submits a title with an empty due date field, then POST
+    /tasks is sent with "due_date": null and the new task shows "No due date" (system AC-001.5)'
+  - Given the task board is open, when a person submits an empty or whitespace-only title or one longer
+    than 200 characters after trimming, then the page shows a message at the title field, keeps the entered
+    title and due date, and sends no POST /tasks (system AC-001.6)
+  - Given POST /tasks answers 422 with detail items, when the response arrives, then the page shows the
+    msg of each item at the field its loc ends with (title or due_date), keeps the entered values and
+    adds no task to the list (system AC-001.6)
+  - Given the Task API is unreachable, does not answer within 5 seconds, or answers GET /tasks with any
+    status other than 200, when a person opens /, then the page shows "Tasks could not be loaded. Please
+    try again later." instead of the list, and /api/health and /api/ready still answer 200 (system AC-001.7)
+  - Given the Task API is unreachable, does not answer within 5 seconds, or answers POST /tasks with any
+    status other than 201 or 422, when a person submits a valid task, then the page shows "The task could
+    not be saved. Please try again." and keeps the entered title and due date in the form (system AC-001.8)
+  arguments: |
+    TASK_API_URL is cluster-internal and server-only (never NEXT_PUBLIC_*): the page loads tasks on the server per request
+    (dynamic rendering, no build-time fetch), and the form submits through a server action or an app route that calls the API.
+    Document TASK_API_URL in docs/env-vars.md (local default http://localhost:8080).
+  depends_on: []
+  done: true
 gitops_pin: []
 ---
 
