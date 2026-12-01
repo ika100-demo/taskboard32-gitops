@@ -1,7 +1,7 @@
 ---
 spec_id: 001-persistent-tasks-and-web-task-board
 title: Persistent tasks and web task board
-status: approved
+status: done
 priority: P1
 shape: gitops-app
 ---
@@ -66,3 +66,5 @@ As a person tracking work, I want to create a task with a title and an optional 
 - 2026-12-01 priority P1 proposed: P1: normal bug or feature
 - 2026-12-01 amended: access question answered (no sign-in, anyone who can reach the web UI or the API may see and create all tasks), folded into Non-goals
 - 2026-12-01 approved
+- 2026-12-01 building
+- 2026-12-01 done
